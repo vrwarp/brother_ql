@@ -1012,7 +1012,11 @@ describe('mid-job status polling on a polled transport', () => {
   const big = (): RawImage => image(696, 900);
 
   it('stops a long job early when a poll during the transfer reports a fault', async () => {
-    const server = bridge({ statusScript: [POLL_ERROR], ackDelayMs: 2 });
+    // The first poll is healthy so the fault always lands after the first
+    // chunk is out. The hook's clock starts when the job does, so a slow
+    // runner can reach the interval before chunk one; a fault there aborts
+    // a job that never started, which rightly sends no cancel sequence.
+    const server = bridge({ statusScript: [POLL_PRINTING, POLL_ERROR], ackDelayMs: 2 });
     const printer = new BrotherQLPrinter(transport(server, 'ql810w', { chunkSize: 256 }), {
       model: 'QL-810W',
       statusPollIntervalMs: 1,
